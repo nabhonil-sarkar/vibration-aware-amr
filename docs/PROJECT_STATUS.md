@@ -19,6 +19,7 @@ Snapshot: 25 November 2026 (report due today). Earlier snapshots (7 October, 17 
   - AI Camera (IMX500) detected; the ArUco station finder ran with `--picamera` at 1014 x 760 without errors (no marker in view).
   - Pi to Nucleo link over USB (`/dev/ttyACM0`): telemetry received continuously.
   - No under-voltage with the LiDAR and camera connected (`throttled=0x0`).
+- Trial runner, logger and analysis for the vibration trials ([software/vibration_trials](../software/vibration_trials)), 25 Nov: 7 offline tests against a simulated Nucleo; not yet run on the robot.
 - Offline software: vibration-aware control core (20 tests), ArUco station seeking (13 tests, synthetic simulation), LiDAR capture and SLAM examples (9 tests, replays).
 
 ## Not yet done

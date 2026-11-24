@@ -17,6 +17,7 @@ The robot is a **custom two-wheel differential-drive platform with a rear ball c
 | [docs/wiring](docs/wiring) | Wiring diagram v1 (PNG/SVG/PDF) and its generator | Planned connections; motor and encoder wiring used on the bench; IMUs not yet wired |
 | [docs/build_log](docs/build_log) | Dated build photos and measurements | Photos of the real parts |
 | [software/vibration_aware_control](software/vibration_aware_control) | Python controller core, ROS 2 adapter, unit tests and synthetic demo | 20 offline tests pass; hardware untested |
+| [software/vibration_trials](software/vibration_trials) | Trial runner and logger for the Pi, IMU check, analysis (RMS, peak, ratio, journey time, mean ± SD per mode) | 7 offline tests against a simulated Nucleo; not yet run on the robot |
 | [software/aruco_stations](software/aruco_stations) | ArUco station seeking (pickup, drop-off, recharge), printable markers, dry-run runner | Offline tests and a synthetic simulation; camera pipeline runs on the Pi 5 (no marker test yet); not run on the moving robot |
 | [software/lidar_slam_examples](software/lidar_slam_examples) | RPLIDAR A1 capture and simple scan-matching SLAM examples for the Pi 5 | Replayed on recorded A1 scans; live capture on the Pi 5 (24 Nov); mapping is further work |
 | [cad/full_robot_v04](cad/full_robot_v04), [cad/printing_x1c_pla](cad/printing_x1c_pla), [cad/chassis_v03](cad/chassis_v03), [cad/concept_v02](cad/concept_v02) | Earlier concepts and the v03 split chassis | Superseded by v05; kept for the design history |
