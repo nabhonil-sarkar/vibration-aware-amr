@@ -37,6 +37,12 @@ for p in (os.path.join(HERE, '..', 'vibration_aware_control'), HERE):
         sys.path.insert(0, p)
 from vibration_aware_control.core import Config, Controller  # noqa: E402
 
+try:                                   # optional: live view on the browser dashboard (software/demo/live_log.py)
+    sys.path.insert(0, os.path.join(HERE, '..', 'demo'))
+    import live_log
+except Exception:                      # the trial runs the same without it
+    live_log = None
+
 G = 9.80665
 ACC_LSB_PER_G = 8192.0          # firmware sets +-4 g
 FIELDS = ['ms', 'encL', 'encR', 'spdL', 'spdR', 'pwmL', 'pwmR', 'flags',
@@ -139,6 +145,9 @@ def main():
     ap.add_argument('--port', default='/dev/ttyACM0')
     ap.add_argument('--baud', type=int, default=230400)
     ap.add_argument('--simulate', action='store_true', help='use a SIMULATED Nucleo (offline check)')
+    ap.add_argument('--no-live', action='store_true', help='do not publish to the browser dashboard')
+    ap.add_argument('--lidar', action='store_true', help='also record the LiDAR (read-only) for the dashboard view')
+    ap.add_argument('--lidar-port', default='/dev/ttyUSB0')
     a = ap.parse_args()
 
     if not 0 < a.speed <= HARD_SPEED_CAP:
@@ -171,6 +180,28 @@ def main():
             'counts_per_m': counts_per_m, 'drive': a.drive, 'payload_imu': a.payload_imu,
             'deck': a.deck, 'payload_kg': a.payload_kg, 'label': a.label, 'notes': a.notes,
             'controller_config': cfg.__dict__.copy(), 'started': stamp}
+    live = lid = None
+    if live_log is not None and not a.no_live and not a.simulate:
+        try:
+            live = live_log.LiveLog('trial_' + (a.label or a.mode))
+            live.event(f'trial {name}'); live.set(mode='trial', state='warmup')
+            if a.lidar:
+                lid = live_log.LidarThread(live, a.lidar_port).start()
+        except Exception as e:
+            print('  (dashboard live view off:', e, ')'); live = None
+
+    def to_live(d, st=None, dist=None):
+        nonlocal live
+        if live is None:
+            return
+        try:
+            live.nucleo(d)
+            if st is not None:
+                live.set(state=st['state'], phase=phase, dist_m=round(dist, 3), cmd_m_s=round(cmd_v, 3),
+                         speed_scale=round(st['speed_scale'], 2))
+        except Exception as e:                   # never let the dashboard break a trial
+            print('  (dashboard live view stopped:', e, ')'); live = None
+
     off = 14 if a.payload_imu == 2 else 8          # index of ax in the FIELDS order
     fail_bit = 8 if a.payload_imu == 2 else 4
     rows, n, phase = 0, 0, 'warmup'
@@ -224,6 +255,7 @@ def main():
                         else:
                             p = int(round(v / a.speed * a.pwm_at_speed)); send(f'P,{p},{p}')
                 st = ctl.status()
+                to_live(d, st if n % 10 == 0 else None, (d['encL'] + d['encR']) / 2 / counts_per_m)
                 w.writerow([f'{time.monotonic() - wall0:.3f}'] + [d[k] for k in FIELDS] +
                            [phase, f'{target:.4f}', f'{cmd_v:.4f}', f"{st['speed_scale']:.3f}",
                             f"{st['rms_m_s2']:.4f}", st['state']])
@@ -241,6 +273,13 @@ def main():
         finally:
             send('S')
             ser.close()
+            if lid is not None:
+                lid.stop()
+            if live is not None:
+                try:
+                    live.event(f'trial ended: {end_reason}'); live.close()
+                except Exception:
+                    pass
     meta.update({'end_reason': end_reason, 'rows': rows,
                  'motion_start_s': None if motion_start is None else round(motion_start - t0, 3),
                  'motion_end_s': None if motion_end is None else round(motion_end - t0, 3),
